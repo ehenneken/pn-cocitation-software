@@ -4,7 +4,7 @@ fitting.py — Exponential decay fitting and uncertainty quantification.
 
 Implements:
   - fit_decay()           : three-parameter exponential fit
-  - (year-block bootstrap for τ₂, β: see cohesion.py)
+  - (citing-document bootstrap for τ₂, β: see bootstrap.py)
   - parametric_bootstrap_tau3() : parametric bootstrap for τ₃ CI
   - sensitivity_grid()    : 3×3 c_min × Y₀ sensitivity grid
 
@@ -69,7 +69,7 @@ def fit_decay(years: list, values: list) -> dict | None:
         return None
 
 
-# The year-block bootstrap for τ₂ / β lives in cohesion.py (fixed core pair set).
+# The citing-document bootstrap for τ₂ / β lives in bootstrap.py.
 
 
 # ── Parametric bootstrap for τ₃ ──────────────────────────────────────────────

@@ -127,8 +127,11 @@ def place_circles(D_local: np.ndarray, n: int) -> tuple | None:
         sqrt(min_f) / mean(D_local[j, k] for j in 0..k-1)
     A residual > 0 for n ≥ 4 indicates the 2D embedding is inconsistent
     (six pairwise distances cannot be simultaneously satisfied in the plane).
-    The stable value ~0.35 observed in the PN quad analysis is expected for
-    real citation data and not a numerical artefact.
+    This is a norm over the k-1 distance residuals, not an RMS (divide by
+    sqrt(k-1) for the RMS). The placement depends on the order of the circles:
+    for n = 4 the choice of the last-placed circle changes both the residual and
+    the overlap area (see quads.py). For the PN morphology set the median norm
+    over quads is ~0.4 (RMS ~0.23), stable across epochs.
     """
     x = np.zeros(n)
     y = np.zeros(n)
