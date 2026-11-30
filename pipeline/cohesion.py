@@ -13,9 +13,8 @@ cross the c_min threshold. Here the pair set is fixed:
 
 Fits: exponential (τ₂, window-dependent descriptor) and power law
 Γ = A (t - t0)^(-β) with free origin t0 (headline β) and fixed origin (default 1995).
-The year-block bootstrap re-sorts resampled years chronologically; resamples in
-which a core pair drops below c_min are unusable and are counted, so the CIs
-are conditional on the usable resamples.
+Bootstrap intervals come from bootstrap.py (year-stratified citing-document
+bootstrap). Power-law fits use nonlinear least squares for both origins.
 """
 import numpy as np
 from scipy.optimize import curve_fit
@@ -57,10 +56,12 @@ def fit_exp(y, g):
 
 
 def fit_pl_fixed(y, g, origin=1995):
-    b, a = np.polyfit(np.log(y - origin), np.log(g), 1)
-    pred = np.exp(a) * (y - origin) ** b
-    return dict(beta=float(-b), A=float(np.exp(a)), origin=origin,
-                r2=float(1 - ((g - pred) ** 2).sum() / ((g - g.mean()) ** 2).sum()))
+    """Power law with fixed origin, same nonlinear least-squares loss as fit_pl_free."""
+    f = lambda yy, A, b: A * (yy - origin) ** (-b)
+    b0, a0 = np.polyfit(np.log(y - origin), np.log(g), 1)       # log-log start values only
+    p, _ = curve_fit(f, y, g, p0=[np.exp(a0), -b0], bounds=([0, -5.0], [1e4, 5]), maxfev=20000)
+    r2 = 1 - ((g - f(y, *p)) ** 2).sum() / ((g - g.mean()) ** 2).sum()
+    return dict(beta=float(p[1]), A=float(p[0]), origin=origin, r2=float(r2))
 
 
 def fit_pl_free(y, g):

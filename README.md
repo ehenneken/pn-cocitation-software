@@ -1,7 +1,6 @@
 # Co-citation geometry pipeline
 
-Code for *The Planetary Nebulae Morphology Literature: Temporal Co-citation Geometry, Cohesion Hierarchies, and
-Critical Scaling* (E. A. Henneken). It computes the Small (1974) circle model at annual epochs from a set of seed
+Code for *The Planetary Nebulae Morphology Literature: Temporal Co-citation Geometry, Higher-Order Structure* (E. A. Henneken). It computes the Small (1974) circle model at annual epochs from a set of seed
 papers, extends it to tri- and quad-citation, and fits the decay of cohesion. Data: see the companion Zenodo data deposit.
 Paper section numbers below refer to the manuscript.
 
@@ -16,7 +15,11 @@ Paper section numbers below refer to the manuscript.
 4. **Metrics** (`metrics.py`): geometric centrality, pairwise cohesion over all valid pairs, triple attenuation
    Omega3 = 1/mean(T_ijk), quad cohesion Gamma4 and the normalized placement residual.
 5. **Cohesion fits** (`cohesion.py`, Sections 2.8-2.9): pairwise cohesion Gamma2 on a **fixed core set of pairs**, an
-   exponential fit (tau2), a power-law fit (beta, free and fixed time origin), and the year-block bootstrap.
+   exponential fit (tau2) and power-law fits (beta, free and fixed origin), all by nonlinear least squares.
+   **Scale diagnostics** (`scale.py`): normalized cohesion, scale-only reference, fixed-support Omega3.
+   **Baselines** (`baselines.py`): Frechet-bounds, maximum-entropy, Kirkwood and independence predictors for tri-citation.
+   **Bootstrap** (`bootstrap.py`): year-stratified citing-document bootstrap. **Quads** (`quads.py`): placement-order
+   dependence, Gram-matrix planarity test, residual norm and RMS.
 6. **Other fits** (`fitting.py`): exponential fit for Omega3 (all valid epochs), parametric bootstrap for tau3, and the
    3x3 c_min x start-year sensitivity grid.
 
@@ -37,7 +40,7 @@ Skip this step if you use the filtered edge file from the data deposit:
 
 Run the analysis:
 
-    python pipeline/run.py seed_set_pn_morphology.txt filtered_citations_pn_v2.tsv --out-dir out --bootstrap
+    python pipeline/run.py seed_set_pn_morphology.txt filtered_citations_pn_v2.tsv --out-dir out --bootstrap --diagnostics
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -45,7 +48,8 @@ Run the analysis:
 | `--c-min` | 5 | Minimum co-citation count for a valid pair |
 | `--t-min` | 0.1 | Minimum predicted triple area |
 | `--ngrid` | 500 | Grid resolution for overlap integration |
-| `--bootstrap` | off | Year-block bootstrap for beta and tau2 |
+| `--bootstrap` | off | Year-stratified citing-document bootstrap (core recomputed, and core fixed) |
+| `--diagnostics` | off | Scale-free cohesion, fixed-support Omega3, tri-citation baselines, quad diagnostics |
 | `--n-boot` | 1000 | Bootstrap resamples |
 | `--sensitivity` | off | 3x3 sensitivity grid (slow) |
 | `--out-dir` | `.` | Output directory |
@@ -129,3 +133,16 @@ results; it needs the audit data layout and is included for transparency, not fo
 ## Citation and licence
 
 Cite the paper and the Zenodo code deposit (DOI to be added). Add a licence file before publishing.
+
+
+## Tests
+
+    python test_pipeline.py seed_set_pn_morphology.txt filtered_citations_pn_v2.tsv
+
+Checks scale invariance (counts x4 -> distances x2, normalized separations unchanged) and the published PN numbers.
+
+## Changes from v1.0.0
+
+Nonlinear least squares for all power laws; citing-document bootstrap; scale-free diagnostics; baselines; quad residual
+reported as norm and RMS, for all quads and all four placement orders; stale comments removed (the quad residual is ~0.40
+norm, 0.23 RMS, not 0.35/0.37).
