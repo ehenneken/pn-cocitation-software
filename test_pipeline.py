@@ -43,6 +43,27 @@ def main(seed_file, tsv):
     ys, raw, nrm, rsum = scale.normalized_cohesion(data, core, s0)
     close(scale.exponents(ys, nrm)['beta_origin'], 0.030, 0.01, 'normalized-cohesion exponent')
     close(math.log(rsum[-1] / rsum[0]) / math.log(raw[0] / raw[-1]), 0.92, 0.01, 'share of decline from scale growth')
+    d = scale.decomposition(data, core, s0)
+    assert abs(d['share_radius'] + d['share_uw'] - 1) < 1e-9; print('ok  exact endpoint log-decomposition: shares sum to 1')
+    from pipeline import quads
+    q = quads.quad_summary(data, 2025)
+    assert q['n_eligible'] == 70 and q['n_pos_by_last'] == [54, 48, 53, 44], q['n_pos_by_last']
+    print('ok  quads 2025: 70 eligible, positive by anchor', q['n_pos_by_last'])
+    from pipeline import maxent_global, centrality, bootstrap_conditional
+    g = maxent_global.run(tsv, seeds, list(range(1996, 2026)))
+    assert g['info']['converged'] and abs(g['rmse'] - 3.53) < 0.02 and abs(g['pearson'] - 0.957) < 0.002
+    print('ok  global maximum-entropy: RMSE %.2f, r %.3f' % (g['rmse'], g['pearson']))
+    ct = centrality.trajectories(data); big = counts.build(tsv, seeds, 1996, 2025)
+    for s_ in big['cum_cit']:
+        for y_ in big['cum_cit'][s_]: big['cum_cit'][s_][y_] *= 4
+    for k_ in big['cum_cocit']:
+        for y_ in big['cum_cocit'][k_]: big['cum_cocit'][k_][y_] *= 4
+    c4 = centrality.trajectories(big)
+    assert all(abs(ct['norm'][s_][-1] - c4['norm'][s_][-1]) < 1e-4 for s_ in ct['norm'])   # 2025: same valid partners
+    print('ok  normalized centrality is invariant to a common rescaling of counts')
+    bc = bootstrap_conditional.run(tsv, seeds, list(range(1996, 2026)), n_boot=30)
+    assert bc['usable'] == 30 and bc['start'] == 2000 and bc['valid_fits']['beta_free'] == 30
+    print('ok  conditional bootstrap: all resamples usable')
     print('all tests passed')
 
 if __name__ == '__main__':

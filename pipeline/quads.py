@@ -10,9 +10,16 @@ the quadruple overlap depends on which circle is placed last. This module report
              its mean distance to the other three (a norm, not an RMS; rms = norm/√3)
   gram_off   share of the squared eigenvalues of the double-centred Gram matrix carried by
              the 3rd and 4th eigenvalue (0 for an exactly planar set of distances)
-  anchor     all four choices of the last-placed circle, all quads with six valid pairs,
-             regardless of the sign of the overlap
-  gamma4_by_anchor   Γ₄ for each last-placed choice, and the anchor-averaged quad area
+  anchor     all four choices of the last-placed circle
+
+Conventions (one set, used for every quad number in the paper):
+  eligible set   quads (seeds in sorted order) with six valid pairs for which all four anchor
+                 placements succeed (triangle inequality satisfied for the first three circles)
+  area           grid integration, ngrid = 500, for every anchor; zero areas are retained
+  Γ₄ (by anchor) 1 / mean of Q over the eligible set (zeros included); the anchor-averaged
+                 area is the mean of the four Q values of each quad
+  Γ̃₄            1 / mean of Q / (π r_min²) over the same set
+  positive-overlap counts are reported separately and do not define the support
 """
 import itertools
 import math
@@ -37,63 +44,48 @@ def gram_off_plane(D4):
     return float((w[2] ** 2 + w[3] ** 2) / np.sum(w ** 2)), bool(w[-1] < -1e-9 * abs(w[0]))
 
 
-def quad_diagnostics(data, year, c_min=5):
+def quad_summary(data, year, c_min=5, ngrid=500, with_observed=False):
+    """All quad quantities at one epoch, on one eligible set (see module docstring)."""
     D = geo.distance_matrix(data, year, c_min=c_min)
-    rows = []
+    Q, Qn, norms, goff, neg, obs = [], [], [], [], [], []
+    n_six = 0
     for q, D4 in _quads(data, D):
-        norms = []
-        for k in range(4):
-            order = [i for i in range(4) if i != k] + [k]
-            r = geo.place_circles(D4[np.ix_(order, order)], 4)
-            norms.append(None if r is None else r[2])
-        if any(n is None for n in norms):
-            continue
-        off, neg = gram_off_plane(D4)
-        rows.append(dict(quad=q, norms=norms, gram_off=off, negative_eig=neg))
-    return rows
-
-
-def gamma4_by_anchor(data, year, c_min=5, ngrid=300):
-    D = geo.distance_matrix(data, year, c_min=c_min)
-    per_k = [[] for _ in range(4)]
-    sym, symn = [], []
-    for q, D4 in _quads(data, D):
+        n_six += 1
         rad = np.array([math.sqrt(data['cum_cit'][s][year] / math.pi) for s in q])
-        Qs = []
+        row, nr = [], []
         for k in range(4):
             order = [i for i in range(4) if i != k] + [k]
             r = geo.place_circles(D4[np.ix_(order, order)], 4)
             if r is None:
-                Qs.append(np.nan); continue
-            Q = geo.grid_overlap(r[0], r[1], rad[order], ngrid=ngrid)
-            per_k[k].append(Q); Qs.append(Q)
-        if not any(np.isnan(Qs)):
-            sym.append(np.mean(Qs)); symn.append(np.mean(Qs) / (math.pi * rad.min() ** 2))
-    g = lambda a: (1 / np.mean(a) if len(a) >= 3 and np.mean(a) > 0 else None)
-    pos = lambda a: [x for x in a if x > 0]
-    return dict(year=year, n_quads=len(sym), g4_by_last=[g(pos(a)) for a in per_k],
-                n_pos_by_last=[len(pos(a)) for a in per_k], g4_sym=g(sym), g4_sym_norm=g(symn))
-
-
-def observed_vs_predicted(data, year, c_min=5, ngrid=400):
-    """Pearson/Spearman r between observed quad-citation counts and predicted overlap area,
-    for each choice of the last-placed circle and for the anchor-averaged area."""
-    from scipy.stats import pearsonr, spearmanr
-    D = geo.distance_matrix(data, year, c_min=c_min)
-    obs, Q = [], []
-    for q, D4 in _quads(data, D):
-        rad = np.array([math.sqrt(data['cum_cit'][s][year] / math.pi) for s in q])
-        row = []
-        for k in range(4):
-            order = [i for i in range(4) if i != k] + [k]
-            r = geo.place_circles(D4[np.ix_(order, order)], 4)
-            row.append(geo.grid_overlap(r[0], r[1], rad[order], ngrid=ngrid))
-        obs.append(data['cum_quadcit'][q][year]); Q.append(row)
-    obs, Q = np.array(obs, float), np.array(Q)
-    out = dict(year=year, n=len(obs),
-               pearson_by_last=[float(pearsonr(obs, Q[:, k])[0]) for k in range(4)],
-               spearman_by_last=[float(spearmanr(obs, Q[:, k])[0]) for k in range(4)],
-               pearson_mean_anchor=float(pearsonr(obs, Q.mean(1))[0]),
-               spearman_mean_anchor=float(spearmanr(obs, Q.mean(1))[0]),
-               frac_sign_dependent=float(np.mean(((Q > 0).any(1)) & ((Q == 0).any(1)))))
+                break
+            row.append(geo.grid_overlap(r[0], r[1], rad[order], ngrid=ngrid)); nr.append(r[2])
+        if len(row) < 4:
+            continue
+        Q.append(row); norms.append(nr)
+        Qn.append(np.array(row) / (math.pi * rad.min() ** 2))
+        off, ng = gram_off_plane(D4); goff.append(off); neg.append(ng)
+        if with_observed:
+            obs.append(data['cum_quadcit'][q][year])
+    if not Q:
+        return dict(year=year, n_six_pairs=n_six, n_eligible=0)
+    Q, Qn, norms = np.array(Q), np.array(Qn), np.array(norms)
+    g = lambda a: float(1 / a.mean()) if a.mean() > 0 else None
+    out = dict(year=year, n_six_pairs=n_six, n_eligible=len(Q),
+               n_pos_by_last=[int((Q[:, k] > 0).sum()) for k in range(4)],
+               n_pos_mean=int((Q.mean(1) > 0).sum()),
+               n_pos_any=int((Q > 0).any(1).sum()), n_pos_all=int((Q > 0).all(1).sum()),
+               frac_sign_dependent=float(((Q > 0).any(1) & (Q == 0).any(1)).mean()),
+               g4_by_last=[g(Q[:, k]) for k in range(4)], g4_sym=g(Q.mean(1)),
+               g4n_by_last=[g(Qn[:, k]) for k in range(4)], g4n_sym=g(Qn.mean(1)),
+               norm_median=float(np.median(norms[:, 0])), norm_by_last_median=[float(np.median(norms[:, k])) for k in range(4)],
+               norm_mean_median=float(np.median(norms.mean(1))),
+               norm_iqr=[float(np.percentile(norms.mean(1), p)) for p in (25, 75)],
+               gram_off_median=float(np.median(goff)), frac_negative_eig=float(np.mean(neg)))
+    if with_observed and len(Q) > 3:
+        from scipy.stats import pearsonr, spearmanr
+        o = np.array(obs, float)
+        out.update(pearson_by_last=[float(pearsonr(o, Q[:, k])[0]) for k in range(4)],
+                   spearman_by_last=[float(spearmanr(o, Q[:, k])[0]) for k in range(4)],
+                   pearson_mean_anchor=float(pearsonr(o, Q.mean(1))[0]),
+                   spearman_mean_anchor=float(spearmanr(o, Q.mean(1))[0]))
     return out

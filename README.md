@@ -93,56 +93,64 @@ The triple geometry (`geometry.py`) does not use the core set.
 | Quantity | Value |
 |---|---|
 | Core set | start 2000, 14 pairs, 26 epochs |
-| beta (free origin) | 0.309, 95% CI [0.263, 0.386]; t0 = 1997.4, R2 = 0.998 |
-| beta (origin 1995) | 0.389, 95% CI [0.349, 0.452] |
-| tau2 | 6.95 yr, 95% CI [5.65, 9.26]; c_inf = 0.070, R2 = 0.995 |
-| Usable bootstrap resamples | 564 of 1000 |
-| tau3 | 15.3 yr, parametric-bootstrap CI about [8.3, 27.8] (the paper quotes [8.2, 27.5]; they differ by random resampling) |
-| Tri-citation validation | r = 0.955 (56 triples) |
-| Quad placement residual | mean 0.41, range 0.30-0.43 |
+| beta (free origin) | 0.309, 95% CI [0.26, 0.33]; t0 = 1997.4, R2 = 0.998 |
+| beta (origin 1995, nonlinear least squares) | 0.403, 95% CI [0.38, 0.45] |
+| tau2 | 6.95 yr, 95% CI [5.5, 8.0] (citing-document bootstrap, 1000 usable resamples, start year and core recomputed) |
+| Share of endpoint log-decline of Gamma2 associated with mean radius growth | 0.92 (exact decomposition; scale-only reference 0.94) |
+| Normalized cohesion | change -5.2%, 95% CI -9.7 to -0.9%; exponent 0.030, CI [0.002, 0.054] |
+| tau3 | 15.3 yr, approximate residual-resampling CI about [8.3, 27.8] |
+| Tri-citation reconstruction (56 triples, 2025) | circle model r = 0.955, RMSE 4.2; local max-ent RMSE 10.5; global eight-seed max-ent r = 0.957, RMSE 3.5 |
+| Quads (2025) | 70 eligible; positive overlap by last-placed circle 54/48/53/44; residual norm 0.39 (RMS 0.22) |
+| Conditional bootstrap (1996-2000 held fixed) | tau2 [6.5, 7.4], beta_free [0.29, 0.33], normalized change -7.0 to -3.3% |
 
-A full run with `--bootstrap` takes about 40 seconds. The bootstrap is seeded (42), so repeated runs give identical
-intervals.
-
-`python test_cohesion.py <n_boot>` is a regression check that compares `cohesion.analyse` with the audited reference
-results; it needs the audit data layout and is included for transparency, not for general use.
+The bootstraps are seeded (42), so repeated runs give identical intervals. `results/` holds the JSON outputs behind the
+paper's numbers.
 
 ## Module map
 
 | File | Role |
 |---|---|
-| `run.py` | Entry point |
+| `run.py` | Entry point (`--diagnostics`, `--bootstrap`) |
 | `filter_citations.py` | Bulk file to filtered edge file |
 | `seed_set.py` | Seed file parser |
 | `counts.py` | Annual and cumulative citation, co-citation, tri- and quad-citation counts |
-| `geometry.py` | Lens area, pairwise distance, circle placement, grid overlap |
+| `geometry.py` | Lens area, pairwise distance, circle placement (reflected starts, triangle check), grid overlap |
+| `analytic.py` | Closed-form lens and n-circle intersection areas (Green's theorem); cross-check of the grid integration (Appendix B) |
 | `metrics.py` | Centrality, Gamma2 (all valid pairs), Omega3, Gamma4, residuals |
-| `cohesion.py` | Fixed-core Gamma2, exponential and power-law fits, year-block bootstrap |
-| `fitting.py` | Omega3 fit, tau3 parametric bootstrap, sensitivity grid |
+| `cohesion.py` | Fixed-core Gamma2, exponential and power-law fits (legacy year-block bootstrap kept for comparison only) |
+| `scale.py` | Scale-free cohesion, scale-only reference, exact log-decomposition |
+| `bootstrap.py` | Year-stratified citing-document bootstrap |
+| `bootstrap_conditional.py` | Bootstrap conditional on the initial state (1996-2000 held fixed) |
+| `baselines.py` | Fréchet bounds, local max-ent (IPF), Kirkwood, independence |
+| `maxent_global.py` | Global eight-seed max-ent model (IPF on the 2^8 table, all single and pairwise counts) |
+| `centrality.py` | Raw and size-normalized geometric centrality |
+| `quads.py` | Quad placement diagnostics: eligible set, all four anchors, Gram eigenvalues |
+| `fitting.py` | Omega3 fit, tau3 residual bootstrap, sensitivity grid |
 
 ## Known limitations
 
 * Gamma4 and the quad residual are exploratory. Four pairwise distances generally cannot be embedded in the plane; the
-  residual (about 0.41 of the mean distance) measures this.
+  placement depends on which circle is placed last.
 * tau3 is sensitive to `c_min` (roughly 4 to more than 50 yr over the 3x3 grid).
-* The bootstrap intervals are conditional on usable resamples (44% unusable for PN morphology), so they understate the
-  uncertainty.
+* Bootstrap intervals describe a hypothetical citing process given the eight seeds, not measurement error in the
+  citation snapshot and not the choice of seeds.
 * Seed papers with only a few valid pairs in the early years give a small core set; compare tau2 across fields only at
   equal window lengths, and compare beta.
 
 ## Citation and licence
 
-Cite the paper and the Zenodo code deposit (DOI to be added). Add a licence file before publishing.
-
+Cite the paper and the Zenodo code deposit. See `LICENSE`.
 
 ## Tests
 
     python test_pipeline.py seed_set_pn_morphology.txt filtered_citations_pn_v2.tsv
 
-Checks scale invariance (counts x4 -> distances x2, normalized separations unchanged) and the published PN numbers.
+Checks scale invariance (counts x4 -> distances x2, normalized separations unchanged), the published PN numbers, the exact
+log-decomposition, the 2025 quad counts, the global max-ent comparator, centrality invariance and the conditional bootstrap.
 
-## Changes from v1.0.0
+## Changes
 
-Nonlinear least squares for all power laws; citing-document bootstrap; scale-free diagnostics; baselines; quad residual
-reported as norm and RMS, for all quads and all four placement orders; stale comments removed (the quad residual is ~0.40
-norm, 0.23 RMS, not 0.35/0.37).
+v2.0.1: exact endpoint log-decomposition; one quad convention (sorted seeds, eligible set, all four anchors, grid 500, zeros
+retained, reflected starts, triangle check); baseline convergence checks and bias/calibration; global max-ent, normalized
+centrality and conditional bootstrap modules; analytic area cross-check; `results/`.
+v2.0.0: nonlinear least squares for all power laws; citing-document bootstrap; scale-free diagnostics; baselines.

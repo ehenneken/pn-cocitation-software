@@ -147,6 +147,8 @@ def place_circles(D_local: np.ndarray, n: int) -> tuple | None:
         if d13 * d12 == 0:
             return None
         cos_a = (d13**2 + d12**2 - d23**2) / (2 * d13 * d12)
+        if abs(cos_a) > 1.0 + 1e-9:        # triangle inequality violated: no planar triangle
+            return None
         cos_a = float(np.clip(cos_a, -1.0, 1.0))
         x[2] = d13 * cos_a
         yk2 = d13**2 - x[2]**2
@@ -165,7 +167,9 @@ def place_circles(D_local: np.ndarray, n: int) -> tuple | None:
                 for j in range(k)
             )
 
-        # Initial guess: triangulate from circles 1 and 2
+        # Initial guesses: triangulate from circles 1 and 2; both sides of the x-axis are tried
+        # (the reflected start is a distinct candidate once circle 3 is fixed) and the
+        # solution with the smaller residual is kept.
         d1k = D_local[0, k]
         d12 = D_local[0, 1]
         d2k = D_local[1, k]
@@ -176,8 +180,13 @@ def place_circles(D_local: np.ndarray, n: int) -> tuple | None:
         x0 = d1k * cos_a
         y0 = math.sqrt(max(d1k**2 - x0**2, 0.0))
 
-        res = minimize(resid, [x0, y0], method='Nelder-Mead',
-                       options={'xatol': 1e-8, 'fatol': 1e-12, 'maxiter': 10000})
+        best = None
+        for sgn in (1.0, -1.0):
+            res_s = minimize(resid, [x0, sgn * y0], method='Nelder-Mead',
+                             options={'xatol': 1e-8, 'fatol': 1e-12, 'maxiter': 10000})
+            if best is None or res_s.fun < best.fun:
+                best = res_s
+        res = best
         x[k], y[k] = res.x
 
         mean_d = float(np.mean([D_local[j, k] for j in range(k)]))
