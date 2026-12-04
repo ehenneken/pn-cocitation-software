@@ -182,6 +182,7 @@ def main():
             years=ysc.tolist(), raw=raw.tolist(), normalized=nrm.tolist(), radius_sum=rsum.tolist(), scale_only=ref.tolist(),
             exponents_raw=scale.exponents(ysc, raw), exponents_normalized=scale.exponents(ysc, nrm),
             exponents_scale_only=scale.exponents(ysc, ref),
+            decomposition=scale.decomposition(data, core, coh['start'], args.c_min),
             frac_decline_from_scale=float(math.log(rsum[-1] / rsum[0]) / math.log(raw[0] / raw[-1])),
             omega3_fixed=dict(start=om['start'], n_triples=om['n_triples'], years=om['years'].tolist(),
                               raw=om['raw'].tolist(), norm=om['norm'].tolist(),
@@ -206,10 +207,11 @@ def main():
                 continue
             c = [data['cum_cit'][s][Y] for s in t]
             args6 = (*c, cc(i, j), cc(i, k), cc(j, k))
-            lo, hi = baselines.frechet_bounds(*args6)
+            lo, hi = baselines.frechet_bounds(*args6, N)
+            me, info = baselines.maxent(*args6, N, return_info=True)
             rows.append(dict(triple=t, observed=data['cum_tricit'][t][Y],
                              circle=geo.triple_overlap(dij, dik, djk, *[math.sqrt(x / math.pi) for x in c], ngrid=args.ngrid),
-                             bounds_mid=(lo + hi) / 2, maxent=baselines.maxent(*args6, N),
+                             bounds_mid=(lo + hi) / 2, maxent=me, lo=lo, hi=hi, ipf_err=info['max_margin_error'], ipf_conv=info['converged'],
                              kirkwood=baselines.kirkwood(*args6, N), independence=baselines.independence(*c, N)))
         obs = np.array([r['observed'] for r in rows], float)
         tri = {}
@@ -218,18 +220,23 @@ def main():
             tri[name] = dict(pearson=float(np.corrcoef(obs, p)[0, 1]),
                              r2_identity=float(1 - ((obs - p) ** 2).sum() / ((obs - obs.mean()) ** 2).sum()),
                              rmse=float(np.sqrt(((obs - p) ** 2).mean())), mae=float(np.abs(obs - p).mean()))
+            tri[name]['bias'] = float((p - obs).mean())                      # prediction minus observed
+            tri[name]['n'] = len(rows)
+            lo_a = np.array([r['lo'] for r in rows], float); hi_a = np.array([r['hi'] for r in rows], float)
+            tri[name]['n_outside_bounds'] = int(((p < lo_a - 1e-6) | (p > hi_a + 1e-6)).sum())
+            a, b0 = np.polyfit(p, obs, 1); tri[name]['calib_slope_obs_on_pred'] = float(a); tri[name]['calib_intercept'] = float(b0)
             print(f"  tri-citation {name:12s} r={tri[name]['pearson']:.3f}  R2(y=x)={tri[name]['r2_identity']:.3f}  RMSE={tri[name]['rmse']:.2f}")
-        diag['tricitation'] = dict(year=Y, n=len(rows), N=N, metrics=tri, rows=rows)
-        diag['quads'] = [quads.gamma4_by_anchor(data, y, args.c_min) for y in data['years']]
-        diag['quad_prediction'] = quads.observed_vs_predicted(data, Y, args.c_min)
-        qd = quads.quad_diagnostics(data, Y, args.c_min)
-        nn = np.array([r['norms'] for r in qd])
-        diag['quad_residual_last_epoch'] = dict(n_quads=len(qd), norm_median=float(np.median(nn)),
-                                                norm_iqr=[float(np.percentile(nn, 25)), float(np.percentile(nn, 75))],
-                                                rms_median=float(np.median(nn) / math.sqrt(3)),
-                                                gram_off_plane_median=float(np.median([r['gram_off'] for r in qd])),
-                                                frac_negative_gram_eigenvalue=float(np.mean([r['negative_eig'] for r in qd])))
-        print(f"  quads at {Y}: residual norm median {diag['quad_residual_last_epoch']['norm_median']:.2f} (RMS {diag['quad_residual_last_epoch']['rms_median']:.2f})")
+        diag['tricitation'] = dict(year=Y, n=len(rows), N=N, metrics=tri, rows=rows,
+                                   observed_outside_bounds=int(((obs < np.array([r['lo'] for r in rows])) | (obs > np.array([r['hi'] for r in rows]))).sum()),
+                                   ipf_max_margin_error=float(max(r['ipf_err'] for r in rows)), ipf_all_converged=bool(all(r['ipf_conv'] for r in rows)))
+        diag['quads'] = [quads.quad_summary(data, y, args.c_min, args.ngrid, with_observed=(y == Y)) for y in data['years']]
+        qd = diag['quads'][-1]
+        diag['quad_prediction'] = {k: qd[k] for k in qd if k.startswith(('pearson', 'spearman'))}
+        diag['quad_residual_last_epoch'] = dict(n_quads=qd['n_eligible'], norm_median=qd['norm_mean_median'],
+                                                norm_iqr=qd['norm_iqr'], rms_median=qd['norm_mean_median'] / math.sqrt(3),
+                                                gram_off_plane_median=qd['gram_off_median'],
+                                                frac_negative_gram_eigenvalue=qd['frac_negative_eig'])
+        print(f"  quads at {Y}: residual norm median {qd['norm_mean_median']:.2f} (RMS {qd['norm_mean_median']/math.sqrt(3):.2f}); positive overlap by anchor {qd['n_pos_by_last']} of {qd['n_eligible']}")
 
     # ── 7. Optional: sensitivity grid ────────────────────────────────────
     if args.sensitivity:

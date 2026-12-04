@@ -97,6 +97,9 @@ def _resampled(data: dict, order: list) -> dict:
 
 def analyse(data: dict, c_min: int = 5, start: int | None = None,
             n_boot: int = 1000, rng_seed: int = 42, origin: int = 1995) -> dict:
+    """Core-set fits. n_boot > 0 runs the LEGACY year-block bootstrap (kept only for comparison with
+    earlier versions; run.py uses n_boot=0 and the citing-document bootstrap in bootstrap.py, which
+    is the method described in the paper)."""
     s = start if start is not None else start_year(data, c_min)
     S = core_set(data, s, c_min)
     y, g = core_series(data, S, s, c_min)

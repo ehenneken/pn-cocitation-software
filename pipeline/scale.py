@@ -77,3 +77,26 @@ def exponents(y, g, origin=1995):
     b = C.fit_pl_free(y, g)
     return dict(beta_origin=a['beta'], r2_origin=a['r2'],
                 beta_free=b['beta'] if b else None, t0=b['t0'] if b else None, r2_free=b['r2'] if b else None)
+
+
+def decomposition(data, core, s, c_min=5):
+    """Endpoint log-decomposition of the raw cohesion decline (descriptive, not causal).
+
+    Γ₂ = 1 / (R̄ · u^w) exactly, with R̄ = mean(R_p), R_p = r_i + r_j, and the radius-weighted
+    normalized separation u^w = mean(R_p u_p) / R̄. Hence
+        ln[Γ₂(s)/Γ₂(t)] = ln[R̄(t)/R̄(s)] + ln[u^w(t)/u^w(s)]  (exact);
+    'share_radius' is the first term divided by the left-hand side. The scale-only reference
+    freezes every pair's start-year u_p; 'share_ref' = ln[Γ₂(s)/Γ_ref(t)] / ln[Γ₂(s)/Γ₂(t)].
+    The unweighted Γ̃₂ = 1/mean(u_p) differs from 1/u^w by the covariance of R_p and u_p."""
+    ys, raw, nrm, rsum = normalized_cohesion(data, core, s, c_min)
+    ref = scale_only_reference(data, core, s, c_min)
+    uw = 1 / (raw * rsum)
+    lhs = math.log(raw[0] / raw[-1])
+    return dict(years=ys.tolist(), u_weighted=uw.tolist(), u_weighted_change=float(uw[-1] / uw[0] - 1),
+                share_radius=float(math.log(rsum[-1] / rsum[0]) / lhs),
+                share_uw=float(math.log(uw[-1] / uw[0]) / lhs),
+                share_ref=float(math.log(raw[0] / ref[-1]) / lhs),
+                ref_max_rel_err=float(np.max(np.abs(ref / raw - 1))),
+                ref_max_rel_err_year=int(ys[int(np.argmax(np.abs(ref / raw - 1)))]),
+                normalized_change=float(nrm[-1] / nrm[0] - 1),
+                pair_u_ratios=None)

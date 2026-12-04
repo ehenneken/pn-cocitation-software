@@ -15,7 +15,7 @@ All metrics use the notation and definitions from Section 2.5 of the paper.
 import math
 import itertools
 import numpy as np
-from . import geometry as geo
+from . import geometry as geo, quads
 
 
 def compute_all(data: dict,
@@ -110,32 +110,13 @@ def compute_all(data: dict,
         n_valid_triples.append(len(t_areas))
 
         # ── Quadruple cohesion Γ₄(t) — exploratory ───────────────────────
-        q_areas    = []
-        q_residuals = []
-        for quad in QUADS:
-            pairs_in_quad = list(itertools.combinations(quad, 2))
-            dists = [D.get((min(a, b), max(a, b))) for a, b in pairs_in_quad]
-            if any(d is None for d in dists):
-                continue
-            n_q = len(quad)
-            D4  = np.zeros((n_q, n_q))
-            for idx, (a, b) in enumerate(pairs_in_quad):
-                ai = quad.index(a)
-                bi = quad.index(b)
-                D4[ai, bi] = D4[bi, ai] = D[(min(a, b), max(a, b))]
-            radii = [math.sqrt(cum_cit[s][yr] / math.pi) for s in quad]
-            result = geo.place_circles(D4, n_q)
-            if result is None:
-                continue
-            xs, ys, norm_res = result
-            Q = geo.grid_overlap(xs, ys, radii, ngrid=ngrid)
-            if Q > 0:
-                q_areas.append(Q)
-                q_residuals.append(norm_res)
-
-        gamma4.append(1.0 / np.mean(q_areas) if len(q_areas) >= 3 else math.nan)
-        n_valid_quads.append(len(q_areas))
-        norm_resid_quad.append(float(np.mean(q_residuals)) if q_residuals else math.nan)
+        # One convention for every quad number: quads.quad_summary (sorted seed order, six valid
+        # pairs, all four anchors, grid integration, zero areas retained). Γ₄ is the
+        # anchor-averaged quad cohesion; n_valid_quads is the size of the eligible set.
+        qs = quads.quad_summary(data, yr, c_min=c_min, ngrid=ngrid)
+        gamma4.append(qs.get('g4_sym') if qs.get('g4_sym') else math.nan)
+        n_valid_quads.append(qs['n_eligible'])
+        norm_resid_quad.append(qs['norm_mean_median'] if qs['n_eligible'] else math.nan)
 
     return {
         'years':           years,

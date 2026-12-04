@@ -59,25 +59,31 @@ def _start_core(cit, co, pairs, ny, c_min):
 
 
 def _series(cit, co, pairs, years, si, core, c_min):
-    ys, g, nm, rs = [], [], [], []
+    ys, g, nm, rs, rf = [], [], [], [], []
+    u0 = None
     for yi in range(si, len(years)):
         D = _distances(cit, co, yi, pairs, core, c_min)
         if D is None:
             return None
         rr = np.sqrt(cit[yi] / math.pi)
+        if u0 is None:                       # start-year normalized separations, frozen for the reference
+            u0 = {p: D[p] / (rr[p[0]] + rr[p[1]]) for p in core}
+        rf.append(1 / np.mean([u0[p] * (rr[p[0]] + rr[p[1]]) for p in core]))
         g.append(1 / np.mean(list(D.values())))
         nm.append(1 / np.mean([D[p] / (rr[p[0]] + rr[p[1]]) for p in core]))
         rs.append(np.mean([rr[p[0]] + rr[p[1]] for p in core]))
         ys.append(years[yi])
-    return np.array(ys, float), np.array(g), np.array(nm), np.array(rs)
+    return np.array(ys, float), np.array(g), np.array(nm), np.array(rs), np.array(rf)
 
 
 def _summ(ser, origin):
-    y, g, nm, rs = ser
+    y, g, nm, rs, rf = ser
     b = C.fit_pl_free(y, g)
     return dict(tau=C.fit_exp(y, g)['tau'], beta_origin=C.fit_pl_fixed(y, g, origin)['beta'],
                 beta_free=b['beta'] if b else np.nan, beta_norm=C.fit_pl_fixed(y, nm, origin)['beta'],
-                frac_scale=math.log(rs[-1] / rs[0]) / math.log(g[0] / g[-1]), norm_change=nm[-1] / nm[0] - 1)
+                frac_scale=math.log(rs[-1] / rs[0]) / math.log(g[0] / g[-1]),
+                frac_ref=math.log(g[0] / rf[-1]) / math.log(g[0] / g[-1]),
+                ref_max_rel_err=float(np.max(np.abs(rf / g - 1))), norm_change=nm[-1] / nm[0] - 1)
 
 
 def citing_bootstrap(tsv_path, seeds, years, c_min=5, n_boot=1000, rng_seed=42,
@@ -100,9 +106,11 @@ def citing_bootstrap(tsv_path, seeds, years, c_min=5, n_boot=1000, rng_seed=42,
             r = _summ(ser, origin); r['start'] = years[si]; res.append(r)
         except Exception:
             bad += 1
+    keys = ['tau', 'beta_origin', 'beta_free', 'beta_norm', 'frac_scale', 'frac_ref', 'ref_max_rel_err', 'norm_change']
     q = lambda k: [float(np.nanpercentile([r[k] for r in res], p)) for p in (2.5, 50, 97.5)]
     out = dict(n=n_boot, usable=len(res), unusable=bad, recompute_core=recompute_core,
-               **{k: q(k) for k in ['tau', 'beta_origin', 'beta_free', 'beta_norm', 'frac_scale', 'norm_change']})
+               valid_fits={k: int(sum(np.isfinite(r[k]) for r in res)) for k in keys},   # failed fits are NaN
+               **{k: q(k) for k in keys})
     if recompute_core:
         out['start_year_counts'] = {int(s): int(sum(r['start'] == s for r in res)) for s in sorted({r['start'] for r in res})}
     return out
