@@ -64,6 +64,21 @@ def main(seed_file, tsv):
     bc = bootstrap_conditional.run(tsv, seeds, list(range(1996, 2026)), n_boot=30)
     assert bc['usable'] == 30 and bc['start'] == 2000 and bc['valid_fits']['beta_free'] == 30
     print('ok  conditional bootstrap: all resamples usable')
+    # analytic.py: degenerate configurations (tangency, containment, coincident discs)
+    from pipeline.analytic import intersection_area as IA, lens_area as LA
+    pi_ = math.pi
+    chk = lambda v, ref, tag: (_ for _ in ()).throw(AssertionError(tag, v, ref)) if abs(v - ref) > 1e-9 else None
+    chk(IA([0, 3], [0, 0], [1, 1]), 0.0, 'disjoint')
+    chk(IA([0, 2], [0, 0], [1, 1]), 0.0, 'external tangency')
+    chk(IA([0, 3], [0, 0], [1, 2]), 0.0, 'external tangency, unequal radii')
+    chk(IA([0, 1], [0, 0], [1, 2]), pi_, 'internal tangency')
+    chk(IA([0, 0.2], [0, 0], [1, 2]), pi_, 'containment')
+    chk(IA([0, 0], [0, 0], [1, 1]), pi_, 'coincident discs')
+    chk(IA([0, 0, 0], [0, 0, 0], [1, 1, 1]), pi_, 'three coincident discs')
+    chk(IA([0, 0, 0.5], [0, 0, 0], [1, 1, 1]), LA(1, 1, 0.5), 'coincident pair and a third disc')
+    chk(IA([0, 2, 1], [0, 0, math.sqrt(3)], [1, 1, 1]), 0.0, 'three mutually tangent discs')
+    assert IA([0, 2 - 1e-4], [0, 0], [1, 1]) < 1e-5            # area vanishes continuously at tangency
+    print('ok  analytic intersection area: degenerate configurations')
     print('all tests passed')
 
 if __name__ == '__main__':

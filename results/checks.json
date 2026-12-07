@@ -1,0 +1,366 @@
+{
+ "analytic_convergence": {
+  "triples": {
+   "grid500": {
+    "max_abs": 0.06524868051205512,
+    "max_rel_area_gt_1": 0.014800745301465988
+   },
+   "grid2000": {
+    "max_abs": 0.007389991852818412,
+    "max_rel_area_gt_1": 0.001031646842022875
+   },
+   "grid500_vs_grid2000_max_abs": 0.06625441467159643,
+   "n": 142,
+   "min_area": 0.3809417239913695
+  },
+  "quads": {
+   "grid500": {
+    "max_abs": 0.07182225412681431,
+    "max_rel_area_gt_1": 0.027767745569563355
+   },
+   "grid2000": {
+    "max_abs": 0.014758976070650298,
+    "max_rel_area_gt_1": 0.003989621547140037
+   },
+   "grid500_vs_grid2000_max_abs": 0.07153288378579292,
+   "n": 280,
+   "min_area": 0.0
+  }
+ },
+ "optimizer_convergence": {
+  "1997": {
+   "calls": 8,
+   "success": 8,
+   "finite": 8,
+   "max_iter": 84
+  },
+  "1998": {
+   "calls": 8,
+   "success": 8,
+   "finite": 8,
+   "max_iter": 81
+  },
+  "1999": {
+   "calls": 48,
+   "success": 48,
+   "finite": 48,
+   "max_iter": 94
+  },
+  "2000": {
+   "calls": 72,
+   "success": 72,
+   "finite": 72,
+   "max_iter": 92
+  },
+  "2001": {
+   "calls": 120,
+   "success": 120,
+   "finite": 120,
+   "max_iter": 90
+  },
+  "2002": {
+   "calls": 120,
+   "success": 120,
+   "finite": 120,
+   "max_iter": 100
+  },
+  "2003": {
+   "calls": 120,
+   "success": 120,
+   "finite": 120,
+   "max_iter": 93
+  },
+  "2004": {
+   "calls": 200,
+   "success": 200,
+   "finite": 200,
+   "max_iter": 98
+  },
+  "2005": {
+   "calls": 200,
+   "success": 200,
+   "finite": 200,
+   "max_iter": 101
+  },
+  "2006": {
+   "calls": 200,
+   "success": 200,
+   "finite": 200,
+   "max_iter": 100
+  },
+  "2007": {
+   "calls": 200,
+   "success": 200,
+   "finite": 200,
+   "max_iter": 102
+  },
+  "2008": {
+   "calls": 280,
+   "success": 280,
+   "finite": 280,
+   "max_iter": 114
+  },
+  "2009": {
+   "calls": 280,
+   "success": 280,
+   "finite": 280,
+   "max_iter": 98
+  },
+  "2010": {
+   "calls": 312,
+   "success": 312,
+   "finite": 312,
+   "max_iter": 119
+  },
+  "2011": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 104
+  },
+  "2012": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 101
+  },
+  "2013": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 107
+  },
+  "2014": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 111
+  },
+  "2015": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 114
+  },
+  "2016": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 157
+  },
+  "2017": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 114
+  },
+  "2018": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 118
+  },
+  "2019": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 117
+  },
+  "2020": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 121
+  },
+  "2021": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 105
+  },
+  "2022": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 123
+  },
+  "2023": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 108
+  },
+  "2024": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 110
+  },
+  "2025": {
+   "calls": 560,
+   "success": 560,
+   "finite": 560,
+   "max_iter": 125
+  }
+ },
+ "placement_checks": {
+  "gamma4_placement_ratio": {
+   "1999": {
+    "n_eligible": 6,
+    "max_over_min": 1.401298301357948
+   },
+   "2000": {
+    "n_eligible": 9,
+    "max_over_min": 1.615997915921544
+   },
+   "2001": {
+    "n_eligible": 15,
+    "max_over_min": 1.5327689718703843
+   },
+   "2002": {
+    "n_eligible": 15,
+    "max_over_min": 1.551349645965886
+   },
+   "2003": {
+    "n_eligible": 15,
+    "max_over_min": 1.5792589108878716
+   },
+   "2004": {
+    "n_eligible": 25,
+    "max_over_min": 1.7011157924194198
+   },
+   "2005": {
+    "n_eligible": 25,
+    "max_over_min": 1.7839999635055819
+   },
+   "2006": {
+    "n_eligible": 25,
+    "max_over_min": 1.8917516815408475
+   },
+   "2007": {
+    "n_eligible": 25,
+    "max_over_min": 1.7771964760185661
+   },
+   "2008": {
+    "n_eligible": 35,
+    "max_over_min": 1.800550601926068
+   },
+   "2009": {
+    "n_eligible": 35,
+    "max_over_min": 1.7521829006132346
+   },
+   "2010": {
+    "n_eligible": 39,
+    "max_over_min": 1.5920813039699422
+   },
+   "2011": {
+    "n_eligible": 70,
+    "max_over_min": 1.4365139773110926
+   },
+   "2012": {
+    "n_eligible": 70,
+    "max_over_min": 1.4124917758578286
+   },
+   "2013": {
+    "n_eligible": 70,
+    "max_over_min": 1.3896745753457673
+   },
+   "2014": {
+    "n_eligible": 70,
+    "max_over_min": 1.4017567773874104
+   },
+   "2015": {
+    "n_eligible": 70,
+    "max_over_min": 1.3493541108823088
+   },
+   "2016": {
+    "n_eligible": 70,
+    "max_over_min": 1.4002493679899222
+   },
+   "2017": {
+    "n_eligible": 70,
+    "max_over_min": 1.4415422548516212
+   },
+   "2018": {
+    "n_eligible": 70,
+    "max_over_min": 1.3612561767447569
+   },
+   "2019": {
+    "n_eligible": 70,
+    "max_over_min": 1.453435174474274
+   },
+   "2020": {
+    "n_eligible": 70,
+    "max_over_min": 1.5100841150758713
+   },
+   "2021": {
+    "n_eligible": 70,
+    "max_over_min": 1.474994874640583
+   },
+   "2022": {
+    "n_eligible": 70,
+    "max_over_min": 1.3799227510894534
+   },
+   "2023": {
+    "n_eligible": 70,
+    "max_over_min": 1.4073062919160064
+   },
+   "2024": {
+    "n_eligible": 70,
+    "max_over_min": 1.3935487474665673
+   },
+   "2025": {
+    "n_eligible": 70,
+    "max_over_min": 1.381084104733941
+   }
+  },
+  "scale_only_reference": {
+   "start": 2000,
+   "pairs": 14,
+   "violations": 0,
+   "min_margin": 0.2619154372951823
+  },
+  "quad_count_upper_bound": {
+   "2011": {
+    "eligible": 70,
+    "exceed_by_anchor": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "exceed_anchor_average": 0
+   },
+   "2015": {
+    "eligible": 70,
+    "exceed_by_anchor": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "exceed_anchor_average": 0
+   },
+   "2020": {
+    "eligible": 70,
+    "exceed_by_anchor": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "exceed_anchor_average": 0
+   },
+   "2025": {
+    "eligible": 70,
+    "exceed_by_anchor": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "exceed_anchor_average": 0
+   }
+  }
+ }
+}

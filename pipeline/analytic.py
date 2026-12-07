@@ -34,11 +34,43 @@ def _circle_hits(c1, c2):
 
 
 def intersection_area(xs, ys, rs, eps=1e-9):
+    """Area of the intersection of n discs (n >= 1) from the boundary arcs (Green's theorem).
+
+    Degenerate configurations are resolved before the arcs are summed, with tolerance
+    eps * max(r):
+      * a pair that is disjoint or externally tangent (d >= r_i + r_j) gives area 0;
+      * a disc that contains another disc (internal tangency, containment, or an
+        identical disc) is redundant for the intersection and is dropped (of two identical
+        discs the one with the larger index), so a shared boundary is integrated only once.
+    The remaining discs cross pairwise properly, and the arc test is unambiguous.
+    """
     n = len(rs)
-    C = [(xs[i], ys[i], rs[i]) for i in range(n)]
-    inside = lambda p, k: math.hypot(p[0] - C[k][0], p[1] - C[k][1]) <= C[k][2] + eps
+    C = [(float(xs[i]), float(ys[i]), float(rs[i])) for i in range(n)]
+    tol = eps * max(c[2] for c in C)
+    dist = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])
+    for i in range(n):
+        for j in range(i + 1, n):
+            if dist(C[i], C[j]) >= C[i][2] + C[j][2] - tol:
+                return 0.0
+    keep = []
+    for j in range(n):
+        redundant = False
+        for i in range(n):
+            if i == j:
+                continue
+            i_in_j = dist(C[i], C[j]) + C[i][2] <= C[j][2] + tol
+            j_in_i = dist(C[i], C[j]) + C[j][2] <= C[i][2] + tol
+            if i_in_j and (not j_in_i or i < j):
+                redundant = True
+                break
+        if not redundant:
+            keep.append(C[j])
+    C = keep
+    n = len(C)
+    if n == 1:
+        return math.pi * C[0][2] ** 2
+    inside = lambda p, k: math.hypot(p[0] - C[k][0], p[1] - C[k][1]) <= C[k][2] + tol
     area = 0.0
-    any_arc = False
     for i in range(n):
         cx, cy, r = C[i]
         angs = [0.0]
@@ -54,10 +86,6 @@ def intersection_area(xs, ys, rs, eps=1e-9):
             m = (a + b) / 2
             pm = (cx + r * math.cos(m), cy + r * math.sin(m))
             if all(inside(pm, k) for k in range(n) if k != i):
-                any_arc = True
                 area += 0.5 * (r * r * (b - a) + cx * r * (math.sin(b) - math.sin(a))
                                - cy * r * (math.cos(b) - math.cos(a)))
-    if any_arc:
-        return area
-    # no boundary arc: the intersection is empty or ... a disc contained in all others (then arcs exist), so empty
-    return 0.0
+    return area
