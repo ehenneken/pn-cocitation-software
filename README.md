@@ -20,7 +20,7 @@ Paper section numbers below refer to the manuscript.
    **Baselines** (`baselines.py`): Frechet-bounds, maximum-entropy, Kirkwood and independence predictors for tri-citation.
    **Bootstrap** (`bootstrap.py`): year-stratified citing-document bootstrap. **Quads** (`quads.py`): placement-order
    dependence, Gram-matrix planarity test, residual norm and RMS.
-6. **Other fits** (`fitting.py`): exponential fit for Omega3 (all valid epochs), parametric bootstrap for tau3, and the
+6. **Other fits** (`fitting.py`): exponential fit for Omega3 (all valid epochs), approximate residual-resampling bootstrap for tau3 (the function name `parametric_bootstrap_tau3` is kept for compatibility; it resamples residuals of the fitted curve and is conditional on it), and the
    3x3 c_min x start-year sensitivity grid.
 
 `run.py` runs steps 2-6 and writes the results.
@@ -66,7 +66,7 @@ Run the analysis:
 Files are prefixed with the specialty name taken from the seed file name (`seed_set_pn_morphology.txt` gives `pn_morphology_`).
 
 * `<specialty>_cohesion_timeseries.csv`: per year, Gamma2 (all valid pairs), Omega3, Gamma4, numbers of valid pairs, triples
-  and quads, and the mean normalized quad residual. Column names correspond to `figure10_cohesion_hierarchy.csv` in the
+  and quads, and the mean normalized quad residual. Column names correspond to `figure10_cohesion_hierarchy.csv` (a file name carried over from the data deposit; the number is not the manuscript figure number) in the
   data deposit.
 * `<specialty>_centrality.csv`: geometric centrality kappa_i(t) for each seed paper.
 * `<specialty>_fit_parameters.json`: fixed-core Gamma2 fits (exponential and power law, bootstrap CIs, usable-resample
@@ -84,7 +84,7 @@ change in membership with a change in distance. `cohesion.py` therefore fixes th
 
 tau2 depends on the start year and is a window-dependent descriptor; the power-law exponent beta is the headline.
 beta also depends on the assumed time origin, so both the free-origin value and the value at origin 1995 are reported.
-In the bootstrap, resampled years are re-sorted before cumulative sums. Resamples in which a core pair falls below
+The headline bootstrap (`bootstrap.py`) resamples citing papers within each calendar year. `cohesion.py` also contains the legacy year-block bootstrap, in which whole years are resampled and re-sorted before the cumulative sums; it is retained for comparison and is not the headline method. Resamples in which a core pair falls below
 `c_min` cannot be fitted and are counted as unusable, so the confidence intervals are conditional on the usable resamples.
 The triple geometry (`geometry.py`) does not use the core set.
 
@@ -125,11 +125,12 @@ paper's numbers.
 | `maxent_global.py` | Global eight-seed max-ent model (IPF on the 2^8 table, all single and pairwise counts) |
 | `centrality.py` | Raw and size-normalized geometric centrality |
 | `quads.py` | Quad placement diagnostics: eligible set, all four anchors, Gram eigenvalues |
+| `checks.py` | Appendix B.3 convergence of the grid integral against `analytic.py`, optimizer convergence flags, Gamma4 placement ratio, scale-only feasibility, quad upper-bound check (`python -m pipeline.checks`) |
 | `fitting.py` | Omega3 fit, tau3 residual bootstrap, sensitivity grid |
 
 ## Known limitations
 
-* Gamma4 and the quad residual are exploratory. Four pairwise distances generally cannot be embedded in the plane; the
+* Gamma4 and the quad residual are exploratory. The six pairwise distances of four circles generally cannot be embedded in the plane (a planar four-point configuration has five degrees of freedom); the
   placement depends on which circle is placed last.
 * tau3 is sensitive to `c_min` (roughly 4 to more than 50 yr over the 3x3 grid).
 * Bootstrap intervals describe a hypothetical citing process given the eight seeds, not measurement error in the
@@ -145,10 +146,12 @@ Cite the paper and the Zenodo code deposit. See `LICENSE`.
 
     python test_pipeline.py seed_set_pn_morphology.txt filtered_citations_pn_v2.tsv
 
-Checks scale invariance (counts x4 -> distances x2, normalized separations unchanged), the published PN numbers, the exact
+Checks the analytic intersection area for degenerate configurations, scale invariance (counts x4 -> distances x2, normalized separations unchanged), the published PN numbers, the exact
 log-decomposition, the 2025 quad counts, the global max-ent comparator, centrality invariance and the conditional bootstrap.
 
 ## Changes
+
+v2.0.2: `analytic.py` now handles degenerate configurations (disjoint and externally tangent discs give area 0; a disc containing another, internal tangency and coincident discs are reduced before the arcs are summed), with unit tests; `checks.py` added; README descriptions aligned with the final manuscript.
 
 v2.0.1: exact endpoint log-decomposition; one quad convention (sorted seeds, eligible set, all four anchors, grid 500, zeros
 retained, reflected starts, triangle check); baseline convergence checks and bias/calibration; global max-ent, normalized
