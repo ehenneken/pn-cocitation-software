@@ -66,7 +66,7 @@ Run the analysis:
 Files are prefixed with the specialty name taken from the seed file name (`seed_set_pn_morphology.txt` gives `pn_morphology_`).
 
 * `<specialty>_cohesion_timeseries.csv`: per year, Gamma2 (all valid pairs), Omega3, Gamma4, numbers of valid pairs, triples
-  and quads, and the mean normalized quad residual. Column names correspond to `figure10_cohesion_hierarchy.csv` (a file name carried over from the data deposit; the number is not the manuscript figure number) in the
+  and quads, and the mean normalized quad residual. Column names correspond to `table05_fig12a_cohesion_hierarchy.csv` (a file name carried over from the data deposit; the number is not the manuscript figure number) in the
   data deposit.
 * `<specialty>_centrality.csv`: geometric centrality kappa_i(t) for each seed paper.
 * `<specialty>_fit_parameters.json`: fixed-core Gamma2 fits (exponential and power law, bootstrap CIs, usable-resample
